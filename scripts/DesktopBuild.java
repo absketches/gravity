@@ -2,6 +2,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.Comparator;
 import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipEntry;
@@ -56,11 +57,34 @@ final class DesktopBuild {
 
     private static void buildVerifiedImage() throws IOException, InterruptedException {
         NativePackage.buildImage();
+        Path diagnostics = Files.createDirectories(OUTPUT.resolve("diagnostics"));
+        try {
+            verifyLaunch(diagnostics.resolve("launch.log"));
+        } catch (IOException failure) {
+            if (NativePackage.TARGET.equals("macos-x64")) {
+                compareSoftwareRendering(diagnostics, failure);
+            }
+            throw failure;
+        }
+        System.out.println("Packaged app rendered both fixture entries on " + NativePackage.TARGET);
+    }
+
+    // Keep the original failure even if the same image works with software rendering.
+    private static void compareSoftwareRendering(Path diagnostics, IOException original) throws InterruptedException {
+        System.err.println("Intel Mac launch failed. Checking the same app with software rendering.");
+        try {
+            verifyLaunch(diagnostics.resolve("launch-software.log"), "-Dprism.order=sw");
+            System.err.println("Software rendering passed. The default launch still failed.");
+        } catch (IOException failure) {
+            original.addSuppressed(failure);
+        }
+    }
+
+    private static void verifyLaunch(Path log, String... options) throws IOException, InterruptedException {
         try (var work = new Workspace()) {
             Path fixture = work.path.resolve("smoke.jar");
             writeSmokeFixture(fixture);
-
-            launchProbe(fixture);
+            launchProbe(fixture, log, options);
 
             Path failure = work.path.resolve("failed");
             if (Files.exists(failure)) {
@@ -69,13 +93,19 @@ final class DesktopBuild {
             if (!Files.isRegularFile(work.path.resolve("verified"))) {
                 throw new IOException("The launcher exited before the fixture was rendered");
             }
+        } catch (IOException failure) {
+            if (Files.isRegularFile(log)) {
+                Files.writeString(log, "\nLaunch failed: " + failure.getMessage() + "\n", StandardOpenOption.APPEND);
+            }
+            throw failure;
+        } finally {
+            if (Files.isRegularFile(log)) {
+                Files.copy(log, System.out);
+            }
         }
-        System.out.println("Packaged app rendered both fixture entries on " + NativePackage.TARGET);
     }
 
-    private static void launchProbe(Path fixture) throws IOException, InterruptedException {
-        Path diagnostics = Files.createDirectories(OUTPUT.resolve("diagnostics"));
-        Path log = diagnostics.resolve("launch.log");
+    private static void launchProbe(Path fixture, Path log, String... options) throws IOException, InterruptedException {
         var launcher = new ProcessBuilder(NativePackage.launcher().toString(), fixture.toString());
         launcher.redirectErrorStream(true).redirectOutput(log.toFile());
 
@@ -83,16 +113,15 @@ final class DesktopBuild {
         var environment = launcher.environment();
         environment.remove("JAVA_HOME");
         Path tests = DESKTOP.resolve("test-classes").toAbsolutePath();
-        environment.put("JAVA_TOOL_OPTIONS", "\"-Djava.class.path=" + tests
+        String vmOptions = "\"-Djava.class.path=" + tests
                 + "\" -Djavafx.preloader=gravity.packaging.LaunchProbe"
-                + " \"-XX:ErrorFile=" + diagnostics.resolve("hs_err_pid%p.log") + "\"");
-        try {
-            execute(launcher, 45);
-        } finally {
-            if (Files.isRegularFile(log)) {
-                Files.copy(log, System.out);
-            }
+                + " \"-XX:ErrorFile=" + log.resolveSibling("hs_err_pid%p.log") + "\"";
+        if (NativePackage.TARGET.startsWith("macos-")) {
+            environment.put("OBJC_PRINT_EXCEPTIONS", "YES");
+            vmOptions += " -Dprism.verbose=true -Djavafx.verbose=true";
         }
+        environment.put("JAVA_TOOL_OPTIONS", vmOptions + " " + String.join(" ", options));
+        execute(launcher, 45);
     }
 
     private static void writeSmokeFixture(Path fixture) throws IOException {
