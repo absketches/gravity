@@ -31,6 +31,9 @@ jobs:
             target: linux-aarch64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
+    env:
+      TARGET: ${{ matrix.target }}
+      DESKTOP: ${{ inputs.release_commit && 'release' || 'smoke' }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -66,15 +69,38 @@ jobs:
         run: |
           if (!$env:WIX) { throw 'WiX 3 required to create MSI installers' }
           Join-Path $env:WIX 'bin' | Out-File -FilePath $env:GITHUB_PATH -Append
-      - name: Verify modules and launch the native app
+      - name: Verify modules and launch the Windows app
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: .\mvnw.cmd -B -ntp verify "-Ddesktop=$env:DESKTOP" "-Dgravity.target=$env:TARGET"
+      - name: Verify modules and launch the macOS or Linux app
+        if: runner.os != 'Windows'
         shell: bash
-        env:
-          TARGET: ${{ matrix.target }}
-          DESKTOP: ${{ inputs.release_commit && 'release' || 'smoke' }}
         run: |
           display=()
           if [[ "$RUNNER_OS" == 'Linux' ]]; then display=(xvfb-run -a); fi
           "${display[@]}" ./mvnw -B -ntp verify -Ddesktop="$DESKTOP" -Dgravity.target="$TARGET"
+      - name: Collect macOS crash reports
+        if: failure() && runner.os == 'macOS'
+        shell: bash
+        run: |
+          mkdir -p target/diagnostics
+          shopt -s nullglob
+          for directory in "$HOME/Library/Logs/DiagnosticReports" /Library/Logs/DiagnosticReports; do
+            for report in "$directory"/Gravity*.{ips,crash}; do
+              cp "$report" target/diagnostics/
+            done
+          done
+      - name: Upload native diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: native-diagnostics-${{ matrix.target }}
+          path: |
+            target/diagnostics/
+            **/hs_err_pid*.log
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: inputs.release_commit
         with:

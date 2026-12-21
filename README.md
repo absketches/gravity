@@ -76,7 +76,7 @@ On Windows, run the MSI and open **Gravity** from the Start Menu. On Linux, inst
 
 ## Build and run
 
-Use a full JDK 25 matching your CPU. The Maven Wrapper downloads Maven 3.9.16, OpenJFX 25.0.5.1 and build dependencies on first use. Run commands from the repository root. On Windows use `mvnw.cmd`.
+Use a full JDK 25 matching your CPU, including `jlink` and `jpackage`. CI uses Eclipse Temurin 25 across all five targets. The Maven Wrapper downloads Maven 3.9.16, OpenJFX 25.0.5.1 and build dependencies on first use. Run commands from the repository root. On Windows use `mvnw.cmd`.
 
 ```sh
 ./mvnw verify

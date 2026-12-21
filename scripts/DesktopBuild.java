@@ -51,7 +51,7 @@ final class DesktopBuild {
         if (!archive.isBlank()) {
             launcher.command().add(archive);
         }
-        execute(launcher, 0);
+        execute(launcher.inheritIO(), 0);
     }
 
     private static void buildVerifiedImage() throws IOException, InterruptedException {
@@ -60,19 +60,39 @@ final class DesktopBuild {
             Path fixture = work.path.resolve("smoke.jar");
             writeSmokeFixture(fixture);
 
-            // Only the child process sees the test preloader.
-            var launcher = new ProcessBuilder(NativePackage.launcher().toString(), fixture.toString());
-            var environment = launcher.environment();
-            environment.remove("JAVA_HOME");
-            Path tests = DESKTOP.resolve("test-classes").toAbsolutePath();
-            environment.put("JAVA_TOOL_OPTIONS", "\"-Djava.class.path=" + tests
-                    + "\" -Djavafx.preloader=gravity.packaging.LaunchProbe");
-            execute(launcher, 45);
+            launchProbe(fixture);
+
+            Path failure = work.path.resolve("failed");
+            if (Files.exists(failure)) {
+                throw new IOException("Uncaught exception in packaged app on " + Files.readString(failure));
+            }
             if (!Files.isRegularFile(work.path.resolve("verified"))) {
-                throw new IOException("The launcher exited before the fixture appeared in the table");
+                throw new IOException("The launcher exited before the fixture was rendered");
             }
         }
         System.out.println("Packaged app rendered both fixture entries on " + NativePackage.TARGET);
+    }
+
+    private static void launchProbe(Path fixture) throws IOException, InterruptedException {
+        Path diagnostics = Files.createDirectories(OUTPUT.resolve("diagnostics"));
+        Path log = diagnostics.resolve("launch.log");
+        var launcher = new ProcessBuilder(NativePackage.launcher().toString(), fixture.toString());
+        launcher.redirectErrorStream(true).redirectOutput(log.toFile());
+
+        // Only the packaged test process sees the preloader.
+        var environment = launcher.environment();
+        environment.remove("JAVA_HOME");
+        Path tests = DESKTOP.resolve("test-classes").toAbsolutePath();
+        environment.put("JAVA_TOOL_OPTIONS", "\"-Djava.class.path=" + tests
+                + "\" -Djavafx.preloader=gravity.packaging.LaunchProbe"
+                + " \"-XX:ErrorFile=" + diagnostics.resolve("hs_err_pid%p.log") + "\"");
+        try {
+            execute(launcher, 45);
+        } finally {
+            if (Files.isRegularFile(log)) {
+                Files.copy(log, System.out);
+            }
+        }
     }
 
     private static void writeSmokeFixture(Path fixture) throws IOException {
@@ -92,12 +112,12 @@ final class DesktopBuild {
     }
 
     static void run(String... command) throws IOException, InterruptedException {
-        execute(new ProcessBuilder(command), 0);
+        execute(new ProcessBuilder(command).inheritIO(), 0);
     }
 
     private static void execute(ProcessBuilder command, int timeoutSeconds) throws IOException, InterruptedException {
         String executable = command.command().getFirst();
-        var process = command.inheritIO().start();
+        var process = command.start();
         try {
             if (timeoutSeconds > 0 && !process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
                 throw new IOException(executable + " timed out after " + timeoutSeconds + "s");
