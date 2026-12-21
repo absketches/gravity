@@ -76,6 +76,9 @@ jobs:
       - name: Verify modules and launch the macOS or Linux app
         if: runner.os != 'Windows'
         shell: bash
+        env:
+          # JavaFX aborts on the hosted Intel Mac's virtual GPU when it falls back to Metal.
+          GRAVITY_SMOKE_SOFTWARE_RENDERING: ${{ matrix.target == 'macos-x64' }}
         run: |
           display=()
           if [[ "$RUNNER_OS" == 'Linux' ]]; then display=(xvfb-run -a); fi

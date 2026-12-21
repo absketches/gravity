@@ -57,34 +57,16 @@ final class DesktopBuild {
 
     private static void buildVerifiedImage() throws IOException, InterruptedException {
         NativePackage.buildImage();
-        Path diagnostics = Files.createDirectories(OUTPUT.resolve("diagnostics"));
-        try {
-            verifyLaunch(diagnostics.resolve("launch.log"));
-        } catch (IOException failure) {
-            if (NativePackage.TARGET.equals("macos-x64")) {
-                compareSoftwareRendering(diagnostics, failure);
-            }
-            throw failure;
-        }
+        Path log = Files.createDirectories(OUTPUT.resolve("diagnostics")).resolve("launch.log");
+        verifyLaunch(log);
         System.out.println("Packaged app rendered both fixture entries on " + NativePackage.TARGET);
     }
 
-    // Keep the original failure even if the same image works with software rendering.
-    private static void compareSoftwareRendering(Path diagnostics, IOException original) throws InterruptedException {
-        System.err.println("Intel Mac launch failed. Checking the same app with software rendering.");
-        try {
-            verifyLaunch(diagnostics.resolve("launch-software.log"), "-Dprism.order=sw");
-            System.err.println("Software rendering passed. The default launch still failed.");
-        } catch (IOException failure) {
-            original.addSuppressed(failure);
-        }
-    }
-
-    private static void verifyLaunch(Path log, String... options) throws IOException, InterruptedException {
+    private static void verifyLaunch(Path log) throws IOException, InterruptedException {
         try (var work = new Workspace()) {
             Path fixture = work.path.resolve("smoke.jar");
             writeSmokeFixture(fixture);
-            launchProbe(fixture, log, options);
+            launchProbe(fixture, log);
 
             Path failure = work.path.resolve("failed");
             if (Files.exists(failure)) {
@@ -105,7 +87,7 @@ final class DesktopBuild {
         }
     }
 
-    private static void launchProbe(Path fixture, Path log, String... options) throws IOException, InterruptedException {
+    private static void launchProbe(Path fixture, Path log) throws IOException, InterruptedException {
         var launcher = new ProcessBuilder(NativePackage.launcher().toString(), fixture.toString());
         launcher.redirectErrorStream(true).redirectOutput(log.toFile());
 
@@ -120,7 +102,10 @@ final class DesktopBuild {
             environment.put("OBJC_PRINT_EXCEPTIONS", "YES");
             vmOptions += " -Dprism.verbose=true -Djavafx.verbose=true";
         }
-        environment.put("JAVA_TOOL_OPTIONS", vmOptions + " " + String.join(" ", options));
+        if (Boolean.parseBoolean(environment.get("GRAVITY_SMOKE_SOFTWARE_RENDERING"))) {
+            vmOptions += " -Dprism.order=sw";
+        }
+        environment.put("JAVA_TOOL_OPTIONS", vmOptions);
         execute(launcher, 45);
     }
 
