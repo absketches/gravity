@@ -1,0 +1,133 @@
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.concurrent.TimeUnit;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+
+/** Entry point for the desktop Maven profile. Executed by the JDK's source-file launcher. */
+final class DesktopBuild {
+    static final String VERSION = System.getProperty("gravity.version");
+    static final String MAIN = "gravity.desktop/gravity.desktop.GravityApp";
+    static final String NATIVE_ACCESS = "--enable-native-access=javafx.graphics";
+    static final Path OUTPUT = Path.of("target").toAbsolutePath();
+    private static final Path DESKTOP = Path.of("gravity-desktop/target");
+
+    private DesktopBuild() {}
+
+    public static void main(String[] args) throws Exception {
+        if (args.length != 1) {
+            throw new IllegalArgumentException("Expected one desktop build task");
+        }
+        NativePackage.verifyTarget(System.getProperty("gravity.target", ""));
+        switch (args[0]) {
+            case "run" -> launch(System.getProperty("gravity.file", ""));
+            case "image" -> NativePackage.buildImage();
+            case "smoke" -> buildVerifiedImage();
+            case "release" -> {
+                buildVerifiedImage();
+                NativePackage.buildInstallers();
+            }
+            default -> throw new IllegalArgumentException("Expected run, image, smoke or release");
+        }
+    }
+
+    static Path javafxJar(String module) {
+        String version = System.getProperty("gravity.javafx");
+        return DESKTOP.resolve("modules/javafx-" + module + "-" + version + "-" + NativePackage.CLASSIFIER + ".jar");
+    }
+
+    static String modulePath() {
+        return String.join(File.pathSeparator,
+                javafxJar("base").toString(), javafxJar("graphics").toString(), javafxJar("controls").toString(),
+                "gravity-core/target/gravity-core-" + VERSION + ".jar",
+                "gravity-desktop/target/gravity-desktop-" + VERSION + ".jar");
+    }
+
+    private static void launch(String archive) throws IOException, InterruptedException {
+        var launcher = new ProcessBuilder(tool("java"), NATIVE_ACCESS, "--module-path", modulePath(), "-m", MAIN);
+        if (!archive.isBlank()) {
+            launcher.command().add(archive);
+        }
+        execute(launcher, 0);
+    }
+
+    private static void buildVerifiedImage() throws IOException, InterruptedException {
+        NativePackage.buildImage();
+        try (var work = new Workspace()) {
+            Path fixture = work.path.resolve("smoke.jar");
+            writeSmokeFixture(fixture);
+
+            // Only the child process sees the test preloader.
+            var launcher = new ProcessBuilder(NativePackage.launcher().toString(), fixture.toString());
+            var environment = launcher.environment();
+            environment.remove("JAVA_HOME");
+            Path tests = DESKTOP.resolve("test-classes").toAbsolutePath();
+            environment.put("JAVA_TOOL_OPTIONS", "\"-Djava.class.path=" + tests
+                    + "\" -Djavafx.preloader=gravity.packaging.LaunchProbe");
+            execute(launcher, 45);
+            if (!Files.isRegularFile(work.path.resolve("verified"))) {
+                throw new IOException("The launcher exited before the fixture appeared in the table");
+            }
+        }
+        System.out.println("Packaged app rendered both fixture entries on " + NativePackage.TARGET);
+    }
+
+    private static void writeSmokeFixture(Path fixture) throws IOException {
+        try (var jar = new ZipOutputStream(Files.newOutputStream(fixture))) {
+            jar.putNextEntry(new ZipEntry("example/Main.class"));
+            jar.write(new byte[1024]);
+            jar.closeEntry();
+            jar.putNextEntry(new ZipEntry("assets/logo.png"));
+            jar.write(new byte[20]);
+            jar.closeEntry();
+        }
+    }
+
+    static String tool(String name) {
+        String suffix = File.separatorChar == '\\' ? ".exe" : "";
+        return Path.of(System.getProperty("java.home"), "bin", name + suffix).toString();
+    }
+
+    static void run(String... command) throws IOException, InterruptedException {
+        execute(new ProcessBuilder(command), 0);
+    }
+
+    private static void execute(ProcessBuilder command, int timeoutSeconds) throws IOException, InterruptedException {
+        String executable = command.command().getFirst();
+        var process = command.inheritIO().start();
+        try {
+            if (timeoutSeconds > 0 && !process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
+                throw new IOException(executable + " timed out after " + timeoutSeconds + "s");
+            }
+            int status = process.waitFor();
+            if (status != 0) {
+                throw new IOException(executable + " exited with status " + status);
+            }
+        } finally {
+            if (process.isAlive()) {
+                process.destroyForcibly().waitFor();
+            }
+        }
+    }
+
+    static final class Workspace implements AutoCloseable {
+        final Path path;
+
+        Workspace() throws IOException {
+            Files.createDirectories(OUTPUT);
+            path = Files.createTempDirectory(OUTPUT, "build-");
+        }
+
+        @Override
+        public void close() throws IOException {
+            try (var paths = Files.walk(path)) {
+                for (Path file : paths.sorted(Comparator.reverseOrder()).toList()) {
+                    Files.delete(file);
+                }
+            }
+        }
+    }
+}

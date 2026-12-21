@@ -1,0 +1,38 @@
+<p>Gravity {{tag}} includes its own Java runtime. Choose your platform and processor.</p>
+<div class="platforms">
+  <section id="macos">
+    <h3>macOS</h3>
+    <div class="package">
+      Apple silicon
+      <a href="{{download:macos-aarch64.dmg}}" aria-label="Download macOS Apple silicon DMG">DMG</a>
+    </div>
+    <div class="package">
+      Intel
+      <a href="{{download:macos-x64.dmg}}" aria-label="Download macOS Intel DMG">DMG</a>
+    </div>
+  </section>
+  <section id="windows">
+    <h3>Windows</h3>
+    <div class="package">
+      x64
+      <a href="{{download:windows-x64.msi}}" aria-label="Download Windows x64 MSI">MSI</a>
+    </div>
+  </section>
+  <section id="linux">
+    <h3>Linux</h3>
+    <div class="package">
+      x64
+      <a href="{{download:linux-x64.deb}}" aria-label="Download Linux x64 DEB">DEB</a>
+      <a href="{{download:linux-x64.tar.gz}}" aria-label="Download Linux x64 TAR.GZ">TAR.GZ</a>
+    </div>
+    <div class="package">
+      ARM64
+      <a href="{{download:linux-aarch64.deb}}" aria-label="Download Linux ARM64 DEB">DEB</a>
+      <a href="{{download:linux-aarch64.tar.gz}}" aria-label="Download Linux ARM64 TAR.GZ">TAR.GZ</a>
+    </div>
+  </section>
+</div>
+<p class="release-links">
+  <a href="{{download:SHA256SUMS.txt}}">SHA-256 checksums</a>
+  <a href="https://github.com/absketches/gravity/releases/tag/{{tag}}">Release notes ↗</a>
+</p>

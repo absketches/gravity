@@ -1,0 +1,86 @@
+name: Build
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+    inputs:
+      release_commit:
+        type: string
+        description: Exact commit to package for a release
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            target: macos-aarch64
+          - runner: macos-15-intel
+            target: macos-x64
+          - runner: windows-2025
+            target: windows-x64
+          - runner: ubuntu-24.04
+            target: linux-x64
+          - runner: ubuntu-24.04-arm
+            target: linux-aarch64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: inputs.release_commit && inputs.release_commit != github.sha
+        with:
+          name: release-commit
+      - name: Check out the release version commit
+        if: inputs.release_commit && inputs.release_commit != github.sha
+        shell: bash
+        env:
+          RELEASE_COMMIT: ${{ inputs.release_commit }}
+        run: |
+          git bundle unbundle release.bundle
+          git checkout --detach "$RELEASE_COMMIT"
+          test "$(git rev-parse HEAD^)" = "$GITHUB_SHA"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Install Linux desktop and packaging prerequisites
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libgtk-3-0t64 libgl1 fakeroot dpkg-dev
+      - name: Check styles and images in the local and published pages
+        if: matrix.target == 'linux-x64'
+        run: java scripts/BuildSite.java
+      - name: Locate WiX on the Windows runner
+        if: runner.os == 'Windows' && inputs.release_commit
+        shell: pwsh
+        run: |
+          if (!$env:WIX) { throw 'WiX 3 required to create MSI installers' }
+          Join-Path $env:WIX 'bin' | Out-File -FilePath $env:GITHUB_PATH -Append
+      - name: Verify modules and launch the native app
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          DESKTOP: ${{ inputs.release_commit && 'release' || 'smoke' }}
+        run: |
+          display=()
+          if [[ "$RUNNER_OS" == 'Linux' ]]; then display=(xvfb-run -a); fi
+          "${display[@]}" ./mvnw -B -ntp verify -Ddesktop="$DESKTOP" -Dgravity.target="$TARGET"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: inputs.release_commit
+        with:
+          name: ${{ matrix.target }}
+          path: |
+            target/dist/gravity-*
+            target/dist/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
