@@ -37,9 +37,13 @@ class ResultTable<T> extends TableView<T> {
         });
     }
 
+    TableRow<T> createRow() {
+        return new TableRow<>();
+    }
+
     void onInspect(Consumer<T> inspect, Runnable back) {
         setRowFactory(_ -> {
-            var row = new TableRow<T>();
+            var row = createRow();
             row.setOnMouseClicked(event -> {
                 if (!row.isEmpty() && event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2) {
                     inspect.accept(row.getItem());

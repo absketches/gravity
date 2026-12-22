@@ -111,7 +111,8 @@ final class DesktopBuild {
 
     private static void writeSmokeFixture(Path fixture) throws IOException {
         try (var jar = new ZipOutputStream(Files.newOutputStream(fixture))) {
-            jar.putNextEntry(new ZipEntry("example/Main.class"));
+            // The collapsed package path must overflow the hover label at every window size.
+            jar.putNextEntry(new ZipEntry("example/" + "component/".repeat(26) + "Main.class"));
             jar.write(new byte[1024]);
             jar.closeEntry();
             jar.putNextEntry(new ZipEntry("assets/logo.png"));

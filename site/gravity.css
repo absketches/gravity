@@ -10,7 +10,7 @@
   --mint: #65f3dc;
   --text: #f5f8ff;
   --muted: #adbed4;
-  --content: 1120px;
+  --content: 1320px;
 }
 
 body {
@@ -47,7 +47,7 @@ a:hover {
 }
 
 .container {
-  width: calc(100% - 40px);
+  width: 92%;
   max-width: var(--content);
   margin-inline: auto;
 }
@@ -56,7 +56,7 @@ header {
   border-bottom: 1px solid var(--line);
 }
 
-header .container, footer .container, .brand, nav {
+header .container, footer .container, .brand, header nav {
   display: flex;
   align-items: center;
   gap: 20px;
@@ -64,6 +64,14 @@ header .container, footer .container, .brand, nav {
 
 header .container {
   min-height: 68px;
+  flex-wrap: wrap;
+  row-gap: 0;
+  container-type: inline-size;
+}
+
+header nav:first-of-type {
+  flex-wrap: wrap;
+  row-gap: 0;
 }
 
 header a, footer a {
@@ -74,6 +82,11 @@ header a {
   font-size: .94rem;
   font-weight: 630;
   text-decoration: none;
+}
+
+header nav a {
+  padding-block: 8px;
+  white-space: nowrap;
 }
 
 header a[aria-current], header a:hover, footer a:hover {
@@ -142,10 +155,11 @@ h1, h2 {
   line-height: 1.1;
   letter-spacing: -.035em;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 h1 {
-  font-size: clamp(2.4rem, 5vw, 3.75rem);
+  font-size: clamp(2.1rem, 4vw, 3.35rem);
   max-width: 760px;
 }
 
@@ -177,94 +191,144 @@ li + li {
   margin-top: 8px;
 }
 
-.eyebrow {
-  margin: 0 0 12px;
-  color: var(--mint);
-  font-size: .82rem;
-  font-weight: 750;
-  letter-spacing: .09em;
-  text-transform: uppercase;
-}
-
 .lead {
-  font-size: clamp(1.08rem, 1.8vw, 1.28rem);
+  font-size: clamp(1.05rem, 1.4vw, 1.18rem);
   margin-top: 22px;
+  text-wrap: pretty;
 }
 
-.hero, .showcase {
+.hero, .origin, .showcase {
   display: grid;
   align-items: center;
-  gap: clamp(28px, 4vw, 54px);
-  grid-template-columns: 1fr 1.06fr;
+  gap: clamp(32px, 4vw, 64px);
+  grid-template-columns: 2fr 5fr;
 }
 
 .hero {
-  padding-bottom: 72px;
+  padding-block: 24px 48px;
 }
 
 .hero h1 {
-  font-size: clamp(2.55rem, 5.6vw, 4.35rem);
-  line-height: 1;
-  letter-spacing: -.044em;
+  font-size: clamp(2.5rem, 4vw, 3.35rem);
+  line-height: 1.08;
 }
 
-.actions, .release-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+.actions {
   margin-top: 28px;
 }
 
-.button {
-  padding: 11px 16px;
-  border: 1px solid var(--mint);
-  background: var(--mint);
-  color: var(--sky);
-  font-weight: 700;
-  text-decoration: none;
+.actions p {
+  margin-top: 10px;
+  font-size: .9rem;
 }
 
-.secondary {
-  border-color: #50627b;
-  background: transparent;
-  color: var(--text);
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border-radius: 7px;
+  background: var(--mint);
+  color: var(--sky);
+  font-weight: 680;
+  text-decoration: none;
 }
 
 .button:hover {
   background: var(--text);
   color: var(--sky);
-  border-color: var(--text);
 }
 
 figure {
-  border: 1px solid var(--line);
-  background: var(--panel);
+  min-width: 0;
 }
 
-figure a {
+figure > a {
   display: block;
   cursor: zoom-in;
 }
 
-figure img {
+figure img, video {
   display: block;
   width: 100%;
   height: auto;
+  border: 1px solid #34445a;
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.hero figure {
+  container-type: inline-size;
+}
+
+/* Leave room for playback controls below the recording's size legend. */
+.hero video:not(:fullscreen) {
+  height: calc(100cqi * 770 / 1190 + 56px);
+  object-fit: contain;
+  object-position: top;
 }
 
 figcaption {
-  padding: 10px 14px;
-  border-top: 1px solid var(--line);
+  padding-top: 12px;
   color: var(--muted);
-  font-size: .85rem;
+  font-size: .9rem;
+}
+
+.hero figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+
+.hero figcaption a {
+  white-space: nowrap;
+}
+
+.hero figcaption code::before {
+  content: "";
+  display: inline-block;
+  width: .65em;
+  height: .65em;
+  border-radius: 50%;
+  background: var(--mint);
+  margin-right: .4em;
+}
+
+.origin {
+  align-items: start;
+  padding-block: 64px;
+}
+
+blockquote {
+  margin: 0;
+  font: 1.4rem/1.5 Georgia, serif;
+}
+
+blockquote p {
+  max-width: 38em;
+  color: var(--text);
+}
+
+blockquote p:first-child {
+  margin: 0;
 }
 
 .showcase {
-  grid-template-columns: 2fr 3fr;
+  grid-template-columns: 1fr 1.8fr;
+}
+
+.showcase p {
+  font-size: 1.06rem;
+  text-wrap: pretty;
+}
+
+.showcase strong, .showcase code {
+  white-space: nowrap;
 }
 
 .reverse {
-  grid-template-columns: 3fr 2fr;
+  grid-template-columns: 1.8fr 1fr;
 }
 
 .reverse figure {
@@ -276,39 +340,27 @@ figcaption {
   margin-top: 20px;
 }
 
-.showcase a, .release-links a {
+.showcase a, .release-links a, .topics a {
   font-weight: 680;
 }
 
-.features, .platforms {
+.platforms {
   display: grid;
   margin-top: 28px;
-  gap: 1px;
-  grid-template-columns: repeat(2, 1fr);
-}
-
-.features {
-  background: var(--line);
-  border: 1px solid var(--line);
-}
-
-.features article, .platforms section {
-  padding: 22px 24px;
-  background: var(--panel);
-}
-
-.features p, .platforms p {
-  margin-top: 8px;
-}
-
-.platforms {
   grid-template-columns: repeat(3, 1fr);
   gap: 18px;
 }
 
 .platforms section {
+  container-type: inline-size;
+  padding: 22px 24px;
+  background: var(--panel);
   border-top: 3px solid var(--line);
   scroll-margin-top: 24px;
+}
+
+.platforms p {
+  margin-top: 8px;
 }
 
 .platforms section:target {
@@ -323,7 +375,9 @@ figcaption {
 .package {
   border-top: 1px solid var(--line);
   min-height: 60px;
+  padding-block: .25em;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   color: #d3dded;
@@ -348,7 +402,22 @@ figcaption {
   color: var(--sky);
 }
 
-.release-links {
+@container (width < 10rem) {
+  .package {
+    display: grid;
+    grid-template-columns: max-content max-content;
+    justify-items: start;
+  }
+
+  .package a:first-of-type {
+    grid-column: 1;
+    margin-left: 0;
+  }
+}
+
+.topics, .release-links {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px 26px;
   margin-top: 20px;
 }
@@ -408,19 +477,40 @@ code {
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 1020px) {
+@media (max-width: 1100px) {
   .platforms {
     grid-template-columns: 1fr;
     max-width: 560px;
   }
 
-  .actions {
-    gap: 8px;
+  .hero {
+    grid-template-columns: 1fr;
+    padding-block: 16px 40px;
   }
 
-  .button {
-    padding: 10px 12px;
-    font-size: .92rem;
+  .hero > div {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 30px;
+  }
+
+  .hero .lead {
+    margin-top: 12px;
+  }
+
+  .actions {
+    grid-area: 1 / 2 / 3;
+    align-self: center;
+    margin-top: 0;
+  }
+
+  .showcase, .reverse {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+
+  .reverse figure {
+    order: 0;
   }
 }
 
@@ -430,18 +520,17 @@ code {
   }
 
   header .container {
-    flex-wrap: wrap;
-    padding-block: 12px 16px;
-    gap: 12px;
+    padding-block: 10px 6px;
+    gap: 4px;
   }
 
-  nav:first-of-type {
+  header nav:first-of-type {
     order: 1;
     width: 100%;
-    gap: 16px;
+    column-gap: clamp(12px, 5vw, 28px);
   }
 
-  nav a {
+  header nav a {
     font-size: .88rem;
   }
 
@@ -459,24 +548,29 @@ code {
     padding-block: 36px;
   }
 
-  .hero, .showcase, .features {
+  .hero, .origin {
     grid-template-columns: 1fr;
+    gap: 22px;
   }
 
   .hero, .page-heading {
-    padding-top: 20px;
+    padding-top: 10px;
     padding-bottom: 42px;
   }
 
-  .hero h1 {
-    font-size: clamp(2.5rem, 11vw, 3.6rem);
+  .hero > div {
+    display: block;
   }
 
-  .reverse figure {
-    order: 0;
+  .actions {
+    margin-top: 22px;
   }
 
-  .features article, .platforms section {
+  blockquote {
+    font-size: 1.2rem;
+  }
+
+  .platforms section {
     padding: 18px;
   }
 
@@ -487,13 +581,15 @@ code {
 }
 
 @media (max-width: 374px) {
-  nav:first-of-type {
+  header nav:first-of-type {
     justify-content: space-between;
-    gap: 4px;
+    column-gap: 4px;
   }
+}
 
-  .actions {
-    flex-direction: column;
-    text-align: center;
+@container (width < 18rem) {
+  header nav:first-of-type {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
   }
 }

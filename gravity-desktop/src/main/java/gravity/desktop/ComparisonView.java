@@ -68,7 +68,7 @@ final class ComparisonView extends AnalysisView {
 
     private HBox statistics() {
         var change = label(Format.delta(comparison.diskDelta()), "stat-value");
-        change.setTooltip(new Tooltip(Format.count(comparison.diskDelta()) + " bytes"));
+        change.setTooltip(new Tooltip(Format.byteCount(comparison.diskDelta())));
         var delta = new VBox(4, label("Change on disk", "stat-name"), change);
         var toggle = Ui.metricSelector(selected -> {
             metric = selected;
@@ -87,7 +87,7 @@ final class ComparisonView extends AnalysisView {
         var name = label(title + "   ·   " + index.file().getFileName(), "stat-name");
         name.setTooltip(new Tooltip(index.file().toString()));
         var size = label(Format.size(index.diskBytes()), "stat-value");
-        size.setTooltip(new Tooltip(Format.count(index.diskBytes()) + " bytes on disk"));
+        size.setTooltip(new Tooltip(Format.byteCount(index.diskBytes()) + " on disk"));
         var box = new VBox(4, name, size);
         box.setPrefWidth(240);
         HBox.setHgrow(box, Priority.ALWAYS);

@@ -8,10 +8,16 @@ record EntryRow(ArchiveNode node, long bytes, long totalBytes, int rank) {
         return Format.share(bytes, totalBytes);
     }
 
+    String path() {
+        return node.path().isEmpty() ? node.name() : node.path();
+    }
+
+    String summary() {
+        String size = bytes < 1024 ? Format.byteCount(bytes) : Format.size(bytes) + "  ·  " + Format.byteCount(bytes);
+        return size + "  ·  " + share() + "  ·  " + Format.entryCount(node.metrics().entries());
+    }
+
     String description() {
-        String path = node.path().isEmpty() ? node.name() : node.path();
-        int entries = node.metrics().entries();
-        return path + "\n" + Format.size(bytes) + "  ·  " + Format.count(bytes) + " bytes  ·  "
-                + share() + "  ·  " + Format.entryCount(entries);
+        return path() + "\n" + summary();
     }
 }

@@ -9,11 +9,14 @@ Gravity is an offline desktop inspector for JAR, WAR and EAR files. Open an arti
 ## Open an archive
 
 1. Drag one local file into the window or choose **Open File**. Use **⌘O** on macOS or **Ctrl+O** on Windows and Linux to open another file.
-2. Hover over a planet for the name, byte count, share and entry count. Click once to inspect it. A double-click still opens only one level. In the table, double-click a row or press **Enter**.
-3. Switch between **Compressed** and **Uncompressed**. Search the current level with **⌘F** or **Ctrl+F**. Click a column header to sort.
-4. Use **Back**, a breadcrumb or **Esc** to go up. **Esc** cancels an active scan. **Backspace** also goes up when the table has focus.
+2. Hover over a planet to see its path, byte count, share and entry count. The matching row lights up and scrolls into view if you pause. Hover over a name in the table to see the full path and highlight its planet. This leaves your selection in place.
+3. Click a planet once to inspect it. A double-click still opens only one level. In the table, double-click a row or press **Enter**.
+4. Switch between **Compressed** and **Uncompressed**. Search the current level with **⌘F** or **Ctrl+F**. Click a column header to sort.
+5. Use **Back**, a breadcrumb or **Esc** to go up. **Esc** cancels an active scan. **Backspace** also goes up when the table has focus.
 
-The map shows up to 80 of the largest nonzero matching items. Circle area scales with bytes. The table includes every matching item, including zero-byte entries. Search leaves the denominator unchanged. If a nested archive could not be opened, its row retains the outer size. Select it to see the file details and use **View warnings** to check why its contents are unavailable.
+**Size scale** shows reference circles at the same scale as the planets. Area is proportional to bytes, so a planet with twice the radius represents four times the size. The scale adjusts when you resize the window, change the filter or size metric, or open a different level. Colours repeat.
+
+The map shows up to 80 of the largest nonzero matching items. The table includes every matching item, including zero-byte entries. Search leaves the denominator unchanged. If a nested archive could not be opened, its row retains the outer size. Select it to see the file details and use **View warnings** to check why its contents are unavailable.
 
 <details>
 <summary>Welcome screen</summary>
@@ -56,7 +59,7 @@ Choose **Duplicates** to check the entire open artifact, including its nested ar
 
 ## Install Gravity
 
-Each download includes its Java runtime. Once published, the [Gravity download page](https://absketches.github.io/gravity/install.html) links directly to the installer for each operating system and processor. [GitHub Releases](https://github.com/absketches/gravity/releases) keeps the binaries, checksums and release notes.
+Each download includes its Java runtime. The [Gravity download page](https://absketches.github.io/gravity/install.html) links directly to the installer for each operating system and processor. [GitHub Releases](https://github.com/absketches/gravity/releases) keeps the binaries, checksums and release notes.
 
 | Platform | Download |
 | --- | --- |
@@ -94,7 +97,7 @@ Each command runs Maven verification before the selected desktop task. The build
 ./mvnw verify -Ddesktop=smoke
 ```
 
-`image` builds the app under `target/`. `smoke` builds a fresh image and opens a synthetic JAR with the bundled launcher and `JAVA_HOME` unset. A [test-only JavaFX preloader](gravity-desktop/src/test/java/gravity/packaging/LaunchProbe.java) checks the rendered table and closes the window. Only the test process sees this class. A graphical session is required for `smoke` and `release`. Linux CI uses Xvfb.
+`image` builds the app under `target/`. `smoke` builds a fresh image and opens a synthetic JAR with the bundled launcher and `JAVA_HOME` unset. A [test-only JavaFX preloader](gravity-desktop/src/test/java/gravity/packaging/LaunchProbe.java) checks the rendered table, filtering, size scale, long paths and hover in both directions before closing the window. Only the test process sees this class. A graphical session is required for `smoke` and `release`. Linux CI uses Xvfb.
 
 To rebuild the image, smoke-test it, then create the native installer and checksums locally, run the following command on an Intel Mac.
 
@@ -112,7 +115,9 @@ Omit `-Dgravity.target` to detect the host. [NativePackage.java](scripts/NativeP
 | Linux x64 | GTK 3, fakeroot and dpkg-dev | Pending native run |
 | Linux ARM64 | Same as Linux x64 | Pending native run |
 
-The website and README use screenshots from `assets/`. Native packages use the icons in `packaging/`. Update these files directly when the design changes. Toolbar SVG paths live in [icons.properties](gravity-desktop/src/main/resources/icons.properties) and their appearance is defined in [styles.css](gravity-desktop/src/main/resources/styles.css).
+The website and README use screenshots from `assets/`. The [ten-second demo](assets/inside-a-jar.mp4) follows the largest planet in the synthetic Observatory archive into `star-catalog.jar` and `dev.sky`, then returns via the breadcrumb. The [PetClinic screenshot](assets/petclinic.png) shows a Maven build of [Spring PetClinic at 3be767b](https://github.com/spring-projects/spring-petclinic/tree/3be767b4d6ebde5e331302c546d31a3e6884737c). Update the figures on the homepage when replacing these examples.
+
+Native packages use the icons in `packaging/`. Toolbar SVG paths live in [icons.properties](gravity-desktop/src/main/resources/icons.properties) and their appearance is defined in [styles.css](gravity-desktop/src/main/resources/styles.css).
 
 ## Reading the numbers
 
@@ -183,11 +188,15 @@ The download links point to releases in `absketches/gravity`. If this repository
 
 The [Download site workflow](.github/workflows/pages.yml) runs after a successful regular publication. It can also be run independently from **Actions → Download site → Run workflow** on `main`. Use this for website changes or to retry a failed deployment. A deployment failure leaves the published release intact. Pushes, pull requests and release rehearsals leave the live site unchanged.
 
-[BuildSite.java](scripts/BuildSite.java) combines the [HTML and CSS](site/), the app icon and the screenshots in `assets/` into a static site. Overview, Documentation and Get the app share a header with platform links to the matching installers. Before the first stable release the page offers source build instructions. Afterward a manual deployment reads the latest stable release. A deployment triggered by Release reads the exact tag just published. Both paths check that every linked file has finished uploading and is nonempty. Immediately before deploying, the workflow checks the latest release again. It skips a stale build, including a retry of an older deployment or a source-only site built before the first release. The generated site needs no JavaScript or API requests from visitors.
+[BuildSite.java](scripts/BuildSite.java) combines the [HTML and CSS](site/), the app icon, screenshots and demo video into a static site. Overview, Docs and Download share a header with links to GitHub and the platform installers. The generated site needs no JavaScript or API requests from visitors.
 
-For a local preview, open [site/index.html](site/index.html) directly in a browser. Keep the repository folders together so the page can load the screenshots and app icon. No build or server is required.
+The demo shows the size scale and linked highlighting from the development build. When the release manifest points to v1.0.0, all three pages identify those features as a preview. The next regular release publishes the updated app and website together and omits the preview notice.
 
-To check the standalone GitHub Pages output, run `java scripts/BuildSite.java` with JDK 25 from the repository root and open `target/site/index.html`. The build checks stylesheet and image links in both sets of pages. To preview a published release, pass a text file with its tag on the first line and each uploaded filename on a separate line. After publishing a release, you can get that file with the GitHub CLI.
+Without a release manifest, the pages link to GitHub Releases and source build instructions. A manual deployment reads the latest stable release. A deployment triggered by Release reads the exact tag just published. Both paths check that every linked file has finished uploading and is nonempty. Immediately before deploying, the workflow checks the latest release again. It skips a stale build, including a retry of an older deployment or a source-only site built before the first release.
+
+For a local preview, open [site/index.html](site/index.html) directly in a browser. Keep the repository folders together so the page can load the screenshots, video and app icon. No build or server is required.
+
+To check the standalone GitHub Pages output, run `java scripts/BuildSite.java` with JDK 25 from the repository root and open `target/site/index.html`. The build checks stylesheet, image and video links in both sets of pages. To preview a published release, pass a text file with its tag on the first line and each uploaded filename on a separate line. After publishing a release, you can get that file with the GitHub CLI.
 
 ```sh
 mkdir -p target

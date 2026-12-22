@@ -13,7 +13,9 @@ public final class BuildSite {
     private static final String RELEASES = "https://github.com/absketches/gravity/releases/download/";
     private static final String DOWNLOADS_START = "<!-- downloads -->";
     private static final String DOWNLOADS_END = "<!-- /downloads -->";
-    private static final Pattern ASSET = Pattern.compile("(?:href|src)=\"([^\"]+\\.(?:png|svg|css))\"");
+    private static final String MAP_PREVIEW = "<p>Gravity v1.0.0 shows file sizes on hover. "
+            + "The size scale and linked highlighting shown in the demo are coming in the next release.</p>";
+    private static final Pattern ASSET = Pattern.compile("(?:href|src|poster)=\"([^\"]+\\.(?:png|svg|css|mp4))\"");
     private static final Pattern DOWNLOAD = Pattern.compile("\\{\\{download:([A-Za-z0-9.-]+)}}");
 
     public static void main(String[] args) throws IOException {
@@ -21,11 +23,14 @@ public final class BuildSite {
             throw new IllegalArgumentException("Usage: java scripts/BuildSite.java [release.txt]");
         }
 
-        String downloads = args.length == 1 ? renderDownloads(Files.readAllLines(Path.of(args[0]))) : "";
+        List<String> release = args.length == 1 ? Files.readAllLines(Path.of(args[0])) : List.of();
+        String downloads = args.length == 1 ? renderDownloads(release) : "";
+        // A manual Pages update can precede the desktop release that ships the new map.
+        String preview = !release.isEmpty() && release.getFirst().equals("v1.0.0") ? MAP_PREVIEW : "";
         copyAssets();
-        writePage("index.html", downloads);
-        writePage("documentation.html", "");
-        writePage("install.html", downloads);
+        writePage("index.html", downloads, preview);
+        writePage("documentation.html", "", preview);
+        writePage("install.html", downloads, preview);
     }
 
     private static void copyAssets() throws IOException {
@@ -33,20 +38,21 @@ public final class BuildSite {
         for (String file : List.of("gravity.css", "icons/macos.svg", "icons/windows.svg", "icons/linux.svg")) {
             Files.copy(SOURCE.resolve(file), OUTPUT.resolve(file), REPLACE_EXISTING);
         }
-        for (String file : List.of("packaging/gravity-256.png", "assets/inspection.png",
-                "assets/comparison.png", "assets/duplicates.png")) {
-            Path image = Path.of(file);
-            Files.copy(image, OUTPUT.resolve(image.getFileName()), REPLACE_EXISTING);
+        for (String file : List.of("packaging/gravity-256.png", "assets/inspection.png", "assets/inside-a-jar.mp4",
+                "assets/petclinic.png", "assets/comparison.png", "assets/duplicates.png")) {
+            Path asset = Path.of(file);
+            Files.copy(asset, OUTPUT.resolve(asset.getFileName()), REPLACE_EXISTING);
         }
     }
 
-    private static void writePage(String filename, String downloads) throws IOException {
+    private static void writePage(String filename, String downloads, String preview) throws IOException {
         Path source = SOURCE.resolve(filename);
         String page = Files.readString(source);
         checkAssets(source, page);
 
         // The source pages share the README screenshots and app icon. Pages serves its own copies.
-        page = page.replace("../assets/", "").replace("../packaging/", "");
+        page = page.replace("../assets/", "").replace("../packaging/", "")
+                .replace("<!-- map preview -->", preview);
         if (!downloads.isEmpty()) {
             page = insertDownloads(page, downloads, filename);
         }

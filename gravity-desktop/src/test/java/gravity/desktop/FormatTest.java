@@ -1,5 +1,6 @@
 package gravity.desktop;
 
+import gravity.core.EntryMetrics;
 import org.junit.jupiter.api.Test;
 
 import java.util.OptionalLong;
@@ -7,6 +8,26 @@ import java.util.OptionalLong;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class FormatTest {
+    @Test
+    void exactBytesUseSingularForOneByteInEitherDirection() {
+        assertEquals("0 bytes", Format.byteCount(0));
+        assertEquals("1 byte", Format.byteCount(1));
+        assertEquals("1,024 bytes", Format.byteCount(1024));
+        assertEquals("+1 byte", Format.exactDelta(OptionalLong.of(1)));
+        assertEquals("-1 byte", Format.exactDelta(OptionalLong.of(-1)));
+        assertEquals("Compressed      1 byte\nUncompressed      2 bytes",
+                Format.entrySizes(new EntryMetrics(1, 2, 1)));
+    }
+
+    @Test
+    void scaleLabelsUseWholeIecUnitsWithoutRounding() {
+        assertEquals("1 B", Format.exactSize(1));
+        assertEquals("128 KiB", Format.exactSize(128L << 10));
+        assertEquals("1 MiB", Format.exactSize(1L << 20));
+        assertEquals("1025 B", Format.exactSize(1025));
+        assertEquals("4 EiB", Format.exactSize(1L << 62));
+    }
+
     @Test
     void displaysBytesAndIecUnits() {
         assertEquals("0 B", Format.size(0));

@@ -14,12 +14,31 @@ final class CircleLayout {
     private CircleLayout() {}
 
     record Circle(double x, double y, double radius) {
-        boolean contains(double pointX, double pointY) {
-            return Math.hypot(pointX - x, pointY - y) <= radius;
-        }
-
         Circle translate(double dx, double dy) {
             return new Circle(x + dx, y + dy, radius);
+        }
+    }
+
+    /** A known byte count and its radius, in either layout units or fitted pixels. */
+    record Scale(long bytes, double radius) {
+        static final int MARK_COUNT = 4;
+
+        double radiusFor(long size) {
+            return radius * Math.sqrt((double) size / bytes);
+        }
+
+        // Use whole powers of two so the labels are exact. Each step doubles the radius.
+        List<Scale> legend(double maxRadius) {
+            long size = Long.highestOneBit(bytes);
+            while (size > 0 && radiusFor(size) > maxRadius) {
+                size /= 2;
+            }
+            var marks = new ArrayList<Scale>(MARK_COUNT);
+            while (size > 0 && marks.size() < MARK_COUNT) {
+                marks.addFirst(new Scale(size, radiusFor(size)));
+                size /= 4;
+            }
+            return List.copyOf(marks);
         }
     }
 
@@ -31,13 +50,13 @@ final class CircleLayout {
         // All radii are relative to the largest planet. Scale the entire layout once at the end.
         var circles = new ArrayList<Circle>();
         circles.add(new Circle(0, 0, 1));
-        double largest = weights.getFirst();
+        var scale = new Scale(weights.getFirst(), 1);
         for (int index = 1; index < Math.min(LIMIT, weights.size()); index++) {
             long weight = weights.get(index);
             if (weight <= 0) {
                 break;
             }
-            circles.add(nextCircle(circles, Math.sqrt(weight / largest), width / height));
+            circles.add(nextCircle(circles, scale.radiusFor(weight), width / height));
         }
         return fitToCanvas(circles, width, height);
     }

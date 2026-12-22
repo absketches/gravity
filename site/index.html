@@ -16,8 +16,9 @@
       <a class="brand" href="index.html"><img src="../packaging/gravity-256.png" width="36" height="36" alt="">Gravity</a>
       <nav aria-label="Main">
         <a href="index.html" aria-current="page">Overview</a>
-        <a href="documentation.html">Documentation</a>
-        <a href="install.html">Get the app</a>
+        <a href="documentation.html">Docs</a>
+        <a href="install.html">Download</a>
+        <a href="https://github.com/absketches/gravity">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <nav aria-label="Downloads by platform" class="systems">
         <a href="install.html#macos" aria-label="Get Gravity for macOS" title="macOS"><img src="icons/macos.svg" alt=""></a>
@@ -29,71 +30,79 @@
   <main class="container" id="content">
     <section class="hero" id="preview">
       <div>
-        <p class="eyebrow">Java archive inspector</p>
-        <h1>See what takes up space in your Java archives.</h1>
-        <p class="lead">Drop in a JAR, WAR or EAR. Explore bundled libraries, compare two builds and find duplicate files. Everything runs on your machine.</p>
+        <h1>What’s inside your JAR?</h1>
+        <p class="lead">Gravity is an open source desktop app for exploring JAR, WAR and EAR files. Compare builds and find duplicate resources offline.</p>
         <div class="actions">
-          <a class="button" href="install.html">Get Gravity</a>
-          <a class="button secondary" href="documentation.html">Read the documentation</a>
+          <a class="button" href="#downloads">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>
+            </svg>
+            Download Gravity
+          </a>
+          <p>macOS, Windows and Linux</p>
         </div>
       </div>
       <figure>
-        <a href="../assets/inspection.png">
-          <img src="../assets/inspection.png" width="1190" height="770" fetchpriority="high"
-               alt="Gravity showing the size map and contents table for a sample Spring Boot JAR. Open the full screenshot.">
+        <video width="1190" height="770" controls playsinline preload="metadata"
+               src="../assets/inside-a-jar.mp4" poster="../assets/inspection.png"
+               aria-label="10-second demo of Gravity opening the largest planet, star-catalog.jar, exploring the dev.sky package and returning to Observatory via the breadcrumb.">
+          <a href="../assets/inside-a-jar.mp4">Watch the 10-second demo</a>
+        </video>
+        <figcaption>
+          <div>
+            <code>star-catalog.jar</code> accounts for <strong>41.4%</strong> of the sample JAR’s compressed bytes.
+            <br>Choose <strong>Compressed</strong> or <strong>Uncompressed</strong> to scale each planet’s area by byte count.
+            <!-- map preview -->
+          </div>
+          <a href="../assets/inspection.png">Full screenshot <span aria-hidden="true">↗</span></a>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="origin">
+      <h2>Why planets?</h2>
+      <blockquote>
+        <p>Reducing Earth’s mass to make liftoff easier might be a little too ambitious, but reducing the weight of your Java application is well within reach.</p>
+        <p>Gravity turns your Java archives into a planetary system where every artifact is a planet and its size tells you how much weight it adds to your application.</p>
+      </blockquote>
+    </section>
+
+    <section class="showcase reverse" id="petclinic">
+      <div>
+        <h2>Inside Spring PetClinic</h2>
+        <p>The <a href="https://github.com/spring-projects/spring-petclinic/tree/3be767b4d6ebde5e331302c546d31a3e6884737c">Spring PetClinic</a> build shown here bundles 93 JARs. Hibernate Core alone accounts for <strong>14.6 MiB</strong>, nearly a quarter of the compressed contents.</p>
+        <p>Click its planet to open the library, then open a package to see individual classes. The breadcrumbs take you back to the application.</p>
+        <a href="documentation.html#inspect">How to read the map</a>
+      </div>
+      <figure>
+        <a href="../assets/petclinic.png">
+          <img src="../assets/petclinic.png" width="1190" height="770" loading="lazy"
+               alt="Gravity inspecting Spring PetClinic’s 63.7 MiB Spring Boot JAR. Hibernate Core is the largest planet at 23%. Open the full screenshot.">
         </a>
-        <figcaption>In this sample JAR, one library accounts for 41% of the compressed size.</figcaption>
+        <figcaption>Gravity plots the 80 largest entries in this Spring Boot JAR. The searchable table lists all 105.</figcaption>
       </figure>
     </section>
 
     <section class="showcase" id="compare">
       <div>
-        <p class="eyebrow">Compare builds</p>
-        <h2>Find out why a build grew.</h2>
-        <p>Open the previous build and choose <strong>Compare…</strong> to see what the next build added, removed or changed.</p>
-        <ul>
-          <li>See how many bytes each file gained or lost.</li>
-          <li>Spot changes even when the file size stayed the same.</li>
-          <li>Check whether compression alone explains a size change.</li>
-        </ul>
-        <a href="documentation.html#compare">Read a comparison report</a>
+        <h2>Why is my build suddenly bigger?</h2>
+        <p>Our sample app, Observatory, grew by <strong>80.2 KiB</strong> between releases. One image, <code>milky-way.png</code>, grew by <strong>113.3 KiB</strong>. Other files shrank or disappeared, hiding part of that increase.</p>
+        <p>Open the older build and choose <strong>Compare…</strong> to see the difference for each file. Gravity also flags changes in content when the size stays the same.</p>
+        <a href="documentation.html#compare">Reading a comparison report</a>
       </div>
       <figure>
         <a href="../assets/comparison.png">
           <img src="../assets/comparison.png" width="1190" height="770" loading="lazy"
                alt="Two sample builds with byte changes for each entry. Open the full comparison.">
         </a>
-        <figcaption>The build grew by 80.2 KiB. One image grew by 113.3 KiB while other files shrank or disappeared.</figcaption>
+        <figcaption>Both versions of <code>Tick.class</code> are 3.98 KiB, but their contents differ. For <code>MANIFEST.MF</code>, only the compression changed.</figcaption>
       </figure>
-    </section>
-
-    <section>
-      <h2>Explore a JAR one layer at a time.</h2>
-      <div class="features">
-        <article>
-          <h3>Follow the largest files</h3>
-          <p>Each planet’s area represents its size in bytes. Click once to explore a library, package or folder.</p>
-        </article>
-        <article>
-          <h3>Look inside bundled libraries</h3>
-          <p>Open nested archives directly from the map or table. Use the breadcrumbs to return to a parent archive.</p>
-        </article>
-        <article>
-          <h3>Check the exact sizes</h3>
-          <p>Search the current level and sort the matching entries. Switch between compressed and uncompressed bytes.</p>
-        </article>
-        <article>
-          <h3>Keep your builds local</h3>
-          <p>Gravity reads the archive without changing it. Reports stay in memory and the app works offline.</p>
-        </article>
-      </div>
     </section>
 
     <section class="showcase reverse" id="duplicates">
       <div>
-        <p class="eyebrow">Duplicates</p>
-        <h2>See which libraries ship the same file.</h2>
-        <p>Find identical content under different names, or look for different files that share a path.</p>
+        <h2>Duplicate resources and conflicting files</h2>
+        <p><strong>Identical content</strong> groups files with the same bytes, even under different names. <strong>Name conflicts</strong> finds different files that share a path.</p>
         <p>Check where each copy is used before changing your build. Two libraries may both need the same resource.</p>
         <a href="documentation.html#duplicates">Investigate duplicates</a>
       </div>
@@ -102,16 +111,16 @@
           <img src="../assets/duplicates.png" width="1190" height="770" loading="lazy"
                alt="Matching paths and SHA-256 prefixes. Open the full duplicate report.">
         </a>
-        <figcaption>Four libraries in this sample contain an identical copy of constellation.png.</figcaption>
+        <figcaption>Four libraries in Observatory ship identical copies of <code>constellation.png</code>.</figcaption>
       </figure>
     </section>
 
     <section id="downloads">
-      <h2>Get Gravity</h2>
+      <h2>Download Gravity</h2>
       <!-- downloads -->
-      <p>Installers for macOS, Windows and Linux are in preparation. You can <a href="https://github.com/absketches/gravity#build-and-run">build Gravity from source</a> with JDK 25.</p>
+      <p>See <a href="https://github.com/absketches/gravity/releases">GitHub Releases</a> for installers and checksums, or <a href="https://github.com/absketches/gravity#build-and-run">build Gravity from source</a> with JDK 25.</p>
       <!-- /downloads -->
-      <p><a href="install.html">Installation instructions</a></p>
+      <p><a href="install.html#installation">Installation instructions</a></p>
     </section>
   </main>
   <footer>

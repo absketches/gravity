@@ -3,13 +3,14 @@ package gravity.desktop;
 import javafx.geometry.VPos;
 import javafx.scene.Cursor;
 import javafx.scene.canvas.Canvas;
-import javafx.scene.control.Tooltip;
+import javafx.scene.control.Label;
+import javafx.scene.control.OverrunStyle;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.TextAlignment;
-import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,32 +20,40 @@ final class PlanetView extends Region {
     private static final double HORIZONTAL_MARGIN = 0.0575;
     private static final double VERTICAL_MARGIN = 0.065;
 
-    private record Planet(EntryRow entry, CircleLayout.Circle circle) {}
-
     private final Canvas canvas = new Canvas();
-    private final Tooltip tooltip = new Tooltip();
+    private final Canvas highlight = new Canvas();
+    private final SizeLegend legend = new SizeLegend();
+    private final Label path = Ui.label("", "planet-path");
+    private final Label summary = Ui.label("", "planet-summary");
+    private final VBox details = new VBox(3, path, summary);
+    private final Consumer<EntryRow> onHover;
     private List<EntryRow> entries = List.of();
     private List<Planet> planets = List.of();
-    private Planet hovered;
+    private Planet pointed;
+    private Planet active;
     private String emptyMessage = "";
 
-    PlanetView(Consumer<EntryRow> inspect) {
-        getChildren().add(canvas);
+    PlanetView(Consumer<EntryRow> inspect, Consumer<EntryRow> onHover) {
+        this.onHover = onHover;
+        getChildren().addAll(canvas, highlight, legend, details);
         setMinSize(0, 0);
-        setAccessibleText("Size map. Explore the same entries in the Contents table.");
-        tooltip.setShowDelay(Duration.millis(80));
-        tooltip.setShowDuration(Duration.INDEFINITE);
-        tooltip.setWrapText(true);
-        tooltip.setMaxWidth(420);
-        Tooltip.install(canvas, tooltip);
+        setAccessibleText("Planet area represents file size. Explore the same entries in the Contents table.");
+        highlight.setMouseTransparent(true);
+        path.setTextOverrun(OverrunStyle.CENTER_ELLIPSIS);
+        path.setEllipsisString("…");
+        summary.setWrapText(true);
+        details.getStyleClass().add("planet-details");
+        details.setMouseTransparent(true);
+        details.setVisible(false);
 
-        canvas.setOnMouseMoved(event -> highlight(planetAt(event.getX(), event.getY())));
-        canvas.setOnMouseExited(_ -> highlight(null));
+        canvas.setId("planet-map");
+        canvas.setOnMouseMoved(event -> pointAt(Planet.at(planets, event.getX(), event.getY())));
+        canvas.setOnMouseExited(_ -> pointAt(null));
         canvas.setOnMouseClicked(event -> {
             if (event.getButton() != MouseButton.PRIMARY || event.getClickCount() != 1 || !event.isStillSincePress()) {
                 return;
             }
-            Planet clicked = planetAt(event.getX(), event.getY());
+            Planet clicked = Planet.at(planets, event.getX(), event.getY());
             if (clicked != null) {
                 inspect.accept(clicked.entry());
             }
@@ -63,19 +72,30 @@ final class PlanetView extends Region {
 
     @Override
     protected void layoutChildren() {
-        if (canvas.getWidth() != getWidth() || canvas.getHeight() != getHeight()) {
-            canvas.setWidth(getWidth());
-            canvas.setHeight(getHeight());
+        if (canvas.getWidth() != getWidth() || canvas.getHeight() != plotHeight()) {
             arrange();
+        }
+        legend.resizeRelocate(0, canvas.getHeight(), getWidth(), SizeLegend.HEIGHT);
+        if (active != null) {
+            positionDetails(active.circle(), canvas.getHeight());
         }
     }
 
+    private double plotHeight() {
+        return entries.isEmpty() ? getHeight() : Math.max(0, getHeight() - SizeLegend.HEIGHT);
+    }
+
     private void arrange() {
+        pointAt(null);
+        showHighlight(null);
+        canvas.setWidth(getWidth());
+        canvas.setHeight(plotHeight());
         planets = layoutPlanets(entries, canvas.getWidth(), canvas.getHeight());
-        hovered = null;
-        tooltip.hide();
-        tooltip.setText("");
-        canvas.setCursor(Cursor.DEFAULT);
+        legend.setVisible(!planets.isEmpty());
+        if (!planets.isEmpty()) {
+            var largest = planets.getFirst();
+            legend.show(new CircleLayout.Scale(largest.entry().bytes(), largest.circle().radius()));
+        }
         paint();
     }
 
@@ -92,26 +112,60 @@ final class PlanetView extends Region {
         return planets;
     }
 
-    private Planet planetAt(double x, double y) {
-        for (Planet planet : planets) {
-            if (planet.circle().contains(x, y)) {
-                return planet;
-            }
-        }
-        return null;
-    }
-
-    private void highlight(Planet planet) {
-        if (hovered == planet) {
+    private void pointAt(Planet planet) {
+        if (pointed == planet) {
             return;
         }
-        hovered = planet;
+        pointed = planet;
         canvas.setCursor(planet == null ? Cursor.DEFAULT : Cursor.HAND);
-        tooltip.setText(planet == null ? "" : planet.entry().description());
-        if (planet == null) {
-            tooltip.hide();
+        onHover.accept(planet == null ? null : planet.entry());
+        showHighlight(planet);
+    }
+
+    void highlight(EntryRow entry) {
+        // The table also contains zero-byte entries and rows beyond the map limit.
+        for (var planet : planets) {
+            if (planet.entry() == entry) {
+                showHighlight(planet);
+                return;
+            }
         }
-        paint();
+        showHighlight(null);
+    }
+
+    private void showHighlight(Planet planet) {
+        if (planet == active) {
+            return;
+        }
+        active = planet;
+        canvas.setOpacity(planet == null ? 1 : 0.55);
+        highlight.setVisible(planet != null);
+        details.setVisible(planet != null);
+        if (planet == null) {
+            return;
+        }
+        // Keep the packed map cached. Only the active planet needs repainting on hover.
+        highlight.setWidth(canvas.getWidth());
+        highlight.setHeight(canvas.getHeight());
+        var graphics = highlight.getGraphicsContext2D();
+        graphics.clearRect(0, 0, highlight.getWidth(), highlight.getHeight());
+        graphics.setTextAlign(TextAlignment.CENTER);
+        graphics.setTextBaseline(VPos.CENTER);
+        PlanetPainter.drawEntry(graphics, planet.circle(), planet.entry(), true);
+        path.setText(planet.entry().path().replace('\n', ' ').replace('\r', ' '));
+        summary.setText(planet.entry().summary());
+        requestLayout();
+    }
+
+    private void positionDetails(CircleLayout.Circle circle, double height) {
+        double width = Math.min(details.prefWidth(-1), Math.min(420, getWidth() - 16));
+        double boxHeight = details.prefHeight(width);
+        double x = Math.clamp(circle.x() - width / 2, 8, getWidth() - width - 8);
+        double y = circle.y() - circle.radius() - boxHeight - 10;
+        if (y < 8) {
+            y = Math.min(circle.y() + circle.radius() + 10, height - boxHeight - 8);
+        }
+        details.resizeRelocate(Math.round(x), Math.round(y), width, boxHeight);
     }
 
     private void paint() {
@@ -127,7 +181,7 @@ final class PlanetView extends Region {
             graphics.fillText(emptyMessage, width / 2, height / 2);
         }
         for (var planet : planets) {
-            PlanetPainter.drawEntry(graphics, planet.circle(), planet.entry(), planet == hovered);
+            PlanetPainter.drawEntry(graphics, planet.circle(), planet.entry(), false);
         }
     }
 }

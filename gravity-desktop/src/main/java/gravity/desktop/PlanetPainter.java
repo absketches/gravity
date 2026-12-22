@@ -13,6 +13,8 @@ import javafx.scene.text.FontWeight;
 import java.util.List;
 import java.util.Random;
 
+import static gravity.desktop.Planet.LOCATOR_RADIUS;
+
 final class PlanetPainter {
     private static final double[] ORBIT_SCALES = {0.33, 0.53, 0.75, 0.79};
     private static final double[] BAND_OFFSETS = {-0.8, -0.75, -0.62, 0.24, 0.33, 0.57};
@@ -103,6 +105,11 @@ final class PlanetPainter {
         graphics.setLineWidth(highlight ? 2 : 1);
         graphics.setStroke(highlight ? Color.WHITE : color.deriveColor(0, 1, 1, 0.85));
         graphics.strokeOval(-radius, -radius, 2 * radius, 2 * radius);
+        if (highlight && radius < LOCATOR_RADIUS - 2) {
+            // A locator ring keeps subpixel entries visible without inflating their area.
+            graphics.setLineWidth(1);
+            graphics.strokeOval(-LOCATOR_RADIUS, -LOCATOR_RADIUS, 2 * LOCATOR_RADIUS, 2 * LOCATOR_RADIUS);
+        }
         graphics.restore();
     }
 

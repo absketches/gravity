@@ -34,13 +34,14 @@ final class Inspector extends BorderPane {
     private final Label sizeSummary = label("", "scope");
     private final Label mapCaption = label("", "subtle");
     private final ContentsTable table = new ContentsTable(this::inspectEntry, this::back);
-    private final PlanetView planets = new PlanetView(this::inspectEntry);
+    private final PlanetView planets = new PlanetView(this::inspectEntry, table::highlight);
     private final HBox breadcrumbs = row(9);
     private final Button back = button("", "square", this::back);
 
     Inspector(ArtifactReport report) {
         this.report = report;
         inspection = Inspection.start(report.root());
+        table.hoveredEntry().subscribe(planets::highlight);
 
         setTop(header());
         setRight(contentsPanel());
@@ -74,7 +75,7 @@ final class Inspector extends BorderPane {
             refreshContents();
         });
         var diskSize = statistic("On disk", Format.size(report.diskBytes()));
-        diskSize.setAccessibleText(Format.count(report.diskBytes()) + " bytes on disk");
+        diskSize.setAccessibleText(Format.byteCount(report.diskBytes()) + " on disk");
         var stats = row(36, diskSize,
                 statistic("Class files", Format.count(report.classFiles())),
                 statistic("Resources", Format.count(report.resources())),
@@ -104,7 +105,7 @@ final class Inspector extends BorderPane {
         var controls = new VBox(15, heading, searchBox);
         controls.setPadding(new Insets(20, 20, 16, 20));
 
-        var hint = label("Click a planet once. In the table, double-click a row or press Enter.", "subtle");
+        var hint = label("Hover to match. Click a planet, double-click a row or press Enter.", "subtle");
         hint.setWrapText(true);
         hint.setPadding(new Insets(12, 16, 12, 20));
         VBox.setVgrow(table, Priority.ALWAYS);
@@ -132,7 +133,7 @@ final class Inspector extends BorderPane {
         long total = inspection.totalBytes();
         String scope = inspection.insideArchive() ? "  internal " : "  ";
         sizeSummary.setText(Format.size(total) + scope + metric.name().toLowerCase(Locale.ROOT) + " in view");
-        sizeSummary.setTooltip(new Tooltip(Format.count(total) + " bytes across this level, before filtering"));
+        sizeSummary.setTooltip(new Tooltip(Format.byteCount(total) + " across this level, before filtering"));
     }
 
     private void refreshBreadcrumbs() {
@@ -182,7 +183,7 @@ final class Inspector extends BorderPane {
         visibleCount.setText(Format.count(visible.size()));
         int shown = planets.show(visible, emptyMessage);
         mapCaption.setText(Format.count(shown) + " of " + Format.count(inspection.rowCount())
-                + " shown on map     ·     Share of all bytes at this level");
+                + " shown on map     ·     Area shows file size     ·     Share of all bytes at this level");
     }
 
     private String emptyMessage() {

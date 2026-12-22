@@ -11,6 +11,15 @@ final class Format {
 
     private Format() {}
 
+    static String exactSize(long bytes) {
+        int unit = 0;
+        while (bytes >= 1024 && bytes % 1024 == 0) {
+            bytes /= 1024;
+            unit++;
+        }
+        return bytes + " " + UNITS.get(unit);
+    }
+
     static String size(long bytes) {
         if (bytes < 1024) {
             return bytes + " B";
@@ -39,7 +48,12 @@ final class Format {
         if (bytes.isEmpty()) {
             return "Unknown";
         }
-        return String.format(Locale.ROOT, "%+,d bytes", bytes.getAsLong());
+        long value = bytes.getAsLong();
+        return (value >= 0 ? "+" : "") + byteCount(value);
+    }
+
+    static String byteCount(long bytes) {
+        return count(bytes) + (Math.abs(bytes) == 1 ? " byte" : " bytes");
     }
 
     static String entryCount(int entries) {
@@ -47,8 +61,8 @@ final class Format {
     }
 
     static String entrySizes(EntryMetrics metrics) {
-        return "Compressed      " + count(metrics.compressed()) + " bytes\n"
-                + "Uncompressed      " + count(metrics.uncompressed()) + " bytes";
+        return "Compressed      " + byteCount(metrics.compressed()) + "\n"
+                + "Uncompressed      " + byteCount(metrics.uncompressed());
     }
 
     static String share(long bytes, long total) {

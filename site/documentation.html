@@ -16,8 +16,9 @@
       <a class="brand" href="index.html"><img src="../packaging/gravity-256.png" width="36" height="36" alt="">Gravity</a>
       <nav aria-label="Main">
         <a href="index.html">Overview</a>
-        <a href="documentation.html" aria-current="page">Documentation</a>
-        <a href="install.html">Get the app</a>
+        <a href="documentation.html" aria-current="page">Docs</a>
+        <a href="install.html">Download</a>
+        <a href="https://github.com/absketches/gravity">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <nav aria-label="Downloads by platform" class="systems">
         <a href="install.html#macos" aria-label="Get Gravity for macOS" title="macOS"><img src="icons/macos.svg" alt=""></a>
@@ -28,38 +29,28 @@
   </header>
   <main class="container" id="content">
     <section class="page-heading">
-      <p class="eyebrow">Documentation</p>
-      <h1>Inspect a Java archive.</h1>
+      <h1>Gravity documentation</h1>
       <p class="lead">Start with a local JAR, WAR or EAR file. If you need the desktop app, <a href="install.html">get Gravity for your system</a>.</p>
-      <div class="features">
-        <article>
-          <h3><a href="#inspect">Explore the map</a></h3>
-          <p>Open a file, search inside a library and check sizes.</p>
-        </article>
-        <article>
-          <h3><a href="#compare">Compare two builds</a></h3>
-          <p>Read the byte differences and content changes.</p>
-        </article>
-        <article>
-          <h3><a href="#duplicates">Find duplicates</a></h3>
-          <p>Check matching files and conflicting paths.</p>
-        </article>
-        <article>
-          <h3><a href="#faq">Frequently asked questions</a></h3>
-          <p>Learn how Gravity handles local files and nested JARs.</p>
-        </article>
-      </div>
+      <nav class="topics" aria-label="On this page">
+        <a href="#inspect">Explore the map</a>
+        <a href="#compare">Compare two builds</a>
+        <a href="#duplicates">Find duplicates</a>
+        <a href="#faq">Frequently asked questions</a>
+      </nav>
     </section>
 
     <section class="guide" id="inspect">
       <h2>Explore the map</h2>
+      <!-- map preview -->
       <ol>
         <li>Drop an archive into the window or choose <strong>Open File</strong>.</li>
-        <li>Hover over a planet to check its size. Click once to open it. In the table, double-click a row or press <kbd>Enter</kbd>.</li>
+        <li>Hover over a planet to see its name and exact size. Pause to bring its row into view. Hover over a row in <strong>Contents</strong> to highlight its planet. For long paths, hover over the name in the table to read the full path.</li>
+        <li>Click a planet once to open it. In the table, double-click a row or press <kbd>Enter</kbd>.</li>
         <li>Use <kbd>⌘F</kbd> on macOS or <kbd>Ctrl+F</kbd> on Windows and Linux to search the current level. Click a column header to sort the table.</li>
         <li>Choose <strong>Back</strong> or a breadcrumb to move up. <kbd>Esc</kbd> cancels an active scan or goes up one level.</li>
       </ol>
-      <p>The map shows up to 80 of the largest matching items. The table shows every match, including empty files. Switch between <strong>Compressed</strong> and <strong>Uncompressed</strong> to see how much space compression saves.</p>
+      <p>The circles in the <strong>Size scale</strong> use the same scale as the planets. Twice the radius means four times as many bytes. The scale adjusts as you resize the window, search, open a library or switch between <strong>Compressed</strong> and <strong>Uncompressed</strong>.</p>
+      <p>The map shows up to 80 of the largest nonempty matches. The table lists every match, including empty files. Search for a smaller file to bring it onto the map.</p>
     </section>
 
     <section class="guide" id="compare">

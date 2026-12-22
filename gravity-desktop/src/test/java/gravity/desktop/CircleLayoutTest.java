@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CircleLayoutTest {
@@ -24,6 +23,49 @@ class CircleLayoutTest {
             double ratio = result.get(index).radius() / result.getFirst().radius();
             assertEquals(weights.get(index) / 81.0, ratio * ratio, EPSILON);
         }
+    }
+
+    @Test
+    void legendUsesTheFittedPlanetRadii() {
+        var weights = List.of(4L << 20, 1L << 20, 256L << 10, 64L << 10);
+        for (var subset : List.of(weights, weights.subList(1, weights.size()))) {
+            for (double width : List.of(360.0, 980.0)) {
+                var packed = CircleLayout.pack(subset, width, 460);
+                var scale = new CircleLayout.Scale(subset.getFirst(), packed.getFirst().radius());
+                var marks = scale.legend(28);
+                assertEquals(4, marks.size());
+                assertEquals(marks, scale.legend(28));
+                assertTrue(marks.getLast().radius() <= 28);
+                assertTrue(marks.getLast().radius() * Math.sqrt(2) > 28);
+                for (int i = 0; i < packed.size(); i++) {
+                    for (var mark : marks) {
+                        double ratio = mark.radius() / packed.get(i).radius();
+                        assertEquals((double) mark.bytes() / subset.get(i), ratio * ratio, EPSILON);
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void legendDoublesRadiusForEachFourfoldIncreaseInBytes() {
+        var scale = new CircleLayout.Scale(4L << 20, 40);
+        var marks = scale.legend(40);
+        assertEquals(List.of(
+                new CircleLayout.Scale(64L << 10, 5),
+                new CircleLayout.Scale(256L << 10, 10),
+                new CircleLayout.Scale(1L << 20, 20),
+                new CircleLayout.Scale(4L << 20, 40)), marks);
+    }
+
+    @Test
+    void legendNeverRoundsUpOrDrawsFractionalBytes() {
+        var scale = new CircleLayout.Scale(3, 32);
+        assertEquals(List.of(new CircleLayout.Scale(2, scale.radiusFor(2))), scale.legend(28));
+        assertTrue(new CircleLayout.Scale(1, 200).legend(28).isEmpty());
+        var huge = new CircleLayout.Scale(Long.MAX_VALUE, 100);
+        assertEquals(4, huge.legend(28).size());
+        assertTrue(huge.legend(28).getLast().radius() <= 28);
     }
 
     @Test
@@ -56,12 +98,5 @@ class CircleLayoutTest {
     void noPositiveSizes() {
         assertTrue(CircleLayout.pack(List.of(), 500, 300).isEmpty());
         assertTrue(CircleLayout.pack(List.of(0L), 500, 300).isEmpty());
-    }
-
-    @Test
-    void hitTestIncludesTheBoundaryAfterTranslation() {
-        var circle = new CircleLayout.Circle(5, 7, 3).translate(10, 20);
-        assertTrue(circle.contains(18, 27));
-        assertFalse(circle.contains(18.01, 27));
     }
 }
